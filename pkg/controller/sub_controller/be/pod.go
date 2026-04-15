@@ -29,6 +29,9 @@ import (
 	corev1 "k8s.io/api/core/v1"
 )
 
+// temporary: hardcode terminationGracePeriodSeconds for DCR validation
+const dcrTerminationGracePeriodSeconds int64 = 120
+
 func (be *Controller) buildBEPodTemplateSpec(dcr *v1.DorisCluster, config map[string]interface{}) corev1.PodTemplateSpec {
 	podTemplateSpec := resource.NewPodTemplateSpec(dcr, config, v1.Component_BE)
 	//if enable fe affinity, should not add fe antiAffinity and set the weight of affinity less than be antiAffinity.
@@ -153,13 +156,9 @@ func (be *Controller) beContainer(dcr *v1.DorisCluster) corev1.Container {
 	return c
 }
 
-// Only configure the TerminationGracePeriodSeconds when grace_shutdown_wait_seconds configured in be.conf
+// temporary: hardcode terminationGracePeriodSeconds to 120s for DCR validation,
+// bypassing the previous be.conf grace_shutdown_wait_seconds lookup.
 func (be *Controller) addTerminationGracePeriodSeconds(dcr *v1.DorisCluster, tplSpec *corev1.PodTemplateSpec) {
-	config, _ := be.GetConfig(context.Background(), &dcr.Spec.BeSpec.ConfigMapInfo, dcr.Namespace, v1.Component_BE)
-	seconds := resource.GetTerminationGracePeriodSeconds(config)
-	if seconds > 0 {
-		tplSpec.Spec.TerminationGracePeriodSeconds = &seconds
-		return
-	}
-	return
+	seconds := dcrTerminationGracePeriodSeconds
+	tplSpec.Spec.TerminationGracePeriodSeconds = &seconds
 }

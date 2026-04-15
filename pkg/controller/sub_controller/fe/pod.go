@@ -25,6 +25,9 @@ import (
 	corev1 "k8s.io/api/core/v1"
 )
 
+// temporary: hardcode terminationGracePeriodSeconds for DCR validation
+const dcrTerminationGracePeriodSeconds int64 = 120
+
 func (fc *Controller) buildFEPodTemplateSpec(dcr *v1.DorisCluster, config map[string]interface{}) corev1.PodTemplateSpec {
 	podTemplateSpec := resource.NewPodTemplateSpec(dcr, config, v1.Component_FE)
 	var containers []corev1.Container
@@ -33,6 +36,8 @@ func (fc *Controller) buildFEPodTemplateSpec(dcr *v1.DorisCluster, config map[st
 	containers = append(containers, feContainer)
 	containers = resource.ApplySecurityContext(containers, dcr.Spec.FeSpec.ContainerSecurityContext)
 	podTemplateSpec.Spec.Containers = containers
+	seconds := dcrTerminationGracePeriodSeconds
+	podTemplateSpec.Spec.TerminationGracePeriodSeconds = &seconds
 	return podTemplateSpec
 }
 
